@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<title>Flip 7 Scorekeeper</title>
+<style>
+  :root{
+    --red:#d32f2f; --red-dark:#9a1c1c; --bg:#141414; --panel:#1f1f1f;
+    --panel2:#2a2a2a; --line:#3a3a3a; --txt:#f2f2f2; --dim:#9a9a9a;
+    --good:#2e7d32; --gold:#e0a80d; --bust:#7a1010;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:0 0 90px; min-height:100vh;}
+  header{background:linear-gradient(180deg,#000,#1a1a1a); border-bottom:3px solid var(--red);
+    padding:12px 14px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:20;}
+  header h1{font-size:20px; margin:0; letter-spacing:1px;}
+  header h1 .dot{color:var(--red);}
+  header .sub{font-size:11px; color:var(--dim); letter-spacing:.5px; margin-top:2px;}
+  .btn{background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+    border-radius:10px; padding:9px 13px; font-size:15px; cursor:pointer;}
+  .btn:active{transform:translateY(1px);}
+  .btn.red{background:var(--red); border-color:var(--red); font-weight:600;}
+  .btn.ghost{background:transparent;}
+  .wrap{max-width:600px; margin:0 auto; padding:14px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px;}
+  h2{font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin:0 0 10px;}
+  input[type=text],input[type=number]{background:var(--panel2); border:1px solid var(--line);
+    color:var(--txt); border-radius:10px; padding:11px 12px; font-size:16px; width:100%;}
+
+  /* setup */
+  .prow-setup{display:flex; gap:8px; margin-bottom:8px; align-items:center;}
+  .prow-setup .btn{padding:11px 14px;}
+
+  /* player panel */
+  .pp{background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; overflow:hidden;}
+  .pp.busted{border-color:var(--bust);}
+  .pp.flip7{border-color:var(--gold); box-shadow:0 0 0 2px rgba(224,168,13,.25) inset;}
+  .pphead{display:flex; align-items:center; gap:10px; padding:11px 13px; background:var(--panel2); cursor:pointer;}
+  .pphead .nm{flex:1; font-weight:700; font-size:16px; display:flex; align-items:center; gap:7px; min-width:0;}
+  .pphead .nm span.t{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tag{font-size:10px; padding:2px 6px; border-radius:6px; letter-spacing:.5px; font-weight:700; flex:none;}
+  .tag.f7{background:var(--gold); color:#000;}
+  .tag.bu{background:var(--bust); color:#fff;}
+  .tag.win{background:var(--good); color:#fff;}
+  .pphead .rd{font-variant-numeric:tabular-nums; font-size:15px; color:var(--gold); font-weight:700; flex:none;}
+  .pphead .tot{font-variant-numeric:tabular-nums; font-size:21px; font-weight:800; flex:none; min-width:52px; text-align:right;}
+  .ppbody{padding:12px 13px 14px;}
+  .lbl{font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.8px; margin:0 0 7px;}
+
+  .nums{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:12px;}
+  .n{aspect-ratio:3/4; border-radius:9px; border:1px solid var(--line); background:#262626;
+    color:var(--dim); font-size:16px; font-weight:700; cursor:pointer; padding:0;
+    font-variant-numeric:tabular-nums; display:flex; align-items:center; justify-content:center;}
+  .n.on{background:#fafafa; color:#111; border-color:#fff; box-shadow:0 2px 0 #b8b8b8;}
+  .n:active{transform:translateY(1px);}
+
+  .mods{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-bottom:12px;}
+  .m{border-radius:9px; border:1px solid var(--line); background:#262626; color:var(--dim);
+    font-size:14px; font-weight:700; cursor:pointer; padding:11px 0;}
+  .m.on{background:var(--gold); color:#111; border-color:var(--gold);}
+  .m.x2.on{background:var(--red); color:#fff; border-color:var(--red); box-shadow:0 0 0 1px rgba(255,255,255,.15) inset;}
+
+  .ppfoot{display:flex; gap:8px; align-items:center;}
+  .ppfoot .bust{flex:1; border-radius:10px; border:1px solid var(--line); background:#262626;
+    color:var(--dim); font-size:14px; font-weight:700; padding:12px 0; cursor:pointer;}
+  .ppfoot .bust.on{background:var(--bust); color:#fff; border-color:var(--bust);}
+  .ppfoot .clr{border-radius:10px; border:1px solid var(--line); background:transparent;
+    color:var(--dim); font-size:13px; padding:12px 14px; cursor:pointer;}
+
+  .bar{position:fixed; left:0; right:0; bottom:0; background:#0d0d0d; border-top:1px solid var(--line);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:9px; z-index:30;}
+  .bar .btn{flex:1; padding:14px 0; font-size:16px;}
+  .note{font-size:12px; color:var(--dim); line-height:1.5;}
+  .banner{background:linear-gradient(90deg,var(--gold),#f5c542); color:#111; border-radius:12px;
+    padding:12px 14px; font-weight:800; margin-bottom:12px; text-align:center; letter-spacing:.5px;}
+  .banner.win{background:linear-gradient(90deg,var(--good),#43a047); color:#fff;}
+  .hidden{display:none !important;}
+  table.hist{width:100%; border-collapse:collapse; font-size:13px;}
+  table.hist th,table.hist td{padding:6px 5px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums;}
+  table.hist th:first-child,table.hist td:first-child{text-align:left;}
+  table.hist th{color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase;}
+  td.b{color:var(--bust); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>FLIP <span class="dot">7</span></h1>
+    <div class="sub" id="hsub">Scorekeeper</div>
+  </div>
+  <button class="btn ghost" id="menuBtn">Menu</button>
+</header>
+
+<!-- ================= SETUP ================= -->
+<div class="wrap" id="setup">
+  <div class="card">
+    <h2>Players</h2>
+    <div id="setupList"></div>
+    <button class="btn" id="addP" style="margin-top:6px">+ Add player</button>
+  </div>
+  <div class="card">
+    <h2>Target score</h2>
+    <input type="number" id="target" value="200" min="1" step="5">
+    <p class="note" style="margin:9px 0 0">First player to reach the target wins. Official game goes to 200.</p>
+  </div>
+  <button class="btn red" id="startBtn" style="width:100%; padding:15px; font-size:17px">Start game</button>
+</div>
+
+<!-- ================= GAME ================= -->
+<div class="wrap hidden" id="game">
+  <div id="banner"></div>
+  <div id="players"></div>
+  <div class="card">
+    <h2>Score history</h2>
+    <div id="hist"></div>
+  </div>
+</div>
+
+<div class="bar hidden" id="bar">
+  <button class="btn ghost" id="undoBtn">Undo round</button>
+  <button class="btn red" id="endBtn">End round</button>
+</div>
+
+<script>
+const NUMS=[0,1,2,3,4,5,6,7,8,9,10,11,12];
+const MODS=[2,4,6,8,10];
+const KEY='flip7-state-v1';
+let S=null;
+
+function blank(n){return {name:n, total:0, nums:[], mods:[], x2:false, bust:false};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{const r=localStorage.getItem(KEY); if(r) return JSON.parse(r);}catch(e){} return null;}
+
+/* ---------- scoring ----------
+   bust                -> 0
+   otherwise           -> (sum of number cards x2 if the x2 card is held)
+                          + additive modifiers
+                          + 15 if seven unique numbers (Flip 7)
+   The x2 doubles ONLY the number cards - not the modifiers, not the Flip 7 bonus. */
+function roundScore(p){
+  if(p.bust) return 0;
+  const nsum=p.nums.reduce((a,b)=>a+b,0);
+  const msum=p.mods.reduce((a,b)=>a+b,0);
+  return nsum*(p.x2?2:1) + msum + (p.nums.length===7?15:0);
+}
+
+/* ================= SETUP ================= */
+function drawSetup(){
+  const L=document.getElementById('setupList'); L.innerHTML='';
+  S.players.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='prow-setup';
+    const inp=document.createElement('input'); inp.type='text'; inp.value=p.name;
+    inp.placeholder='Player '+(i+1);
+    inp.oninput=e=>{S.players[i].name=e.target.value; save();};
+    const del=document.createElement('button'); del.className='btn'; del.textContent='x';
+    del.onclick=()=>{if(S.players.length>1){S.players.splice(i,1); save(); drawSetup();}};
+    row.appendChild(inp); row.appendChild(del); L.appendChild(row);
+  });
+}
+document.getElementById('addP').onclick=()=>{
+  if(S.players.length>=12) return;
+  S.players.push(blank('')); save(); drawSetup();
+};
+document.getElementById('startBtn').onclick=()=>{
+  S.players.forEach((p,i)=>{if(!p.name.trim()) p.name='Player '+(i+1);});
+  S.started=true; S.round=1; S.target=Math.max(1,parseInt(document.getElementById('target').value)||200);
+  S.history=[]; save(); draw();
+};
+
+/* ================= GAME ================= */
+function drawPlayers(){
+  const C=document.getElementById('players'); C.innerHTML='';
+  S.players.forEach((p,i)=>{
+    const rs=roundScore(p);
+    const f7=p.nums.length===7 && !p.bust;
+    const won=p.total>=S.target;
+
+    const box=document.createElement('div');
+    box.className='pp'+(p.bust?' busted':'')+(f7?' flip7':'');
+
+    const head=document.createElement('div'); head.className='pphead';
+    head.innerHTML='<div class="nm"><span class="t">'+esc(p.name)+'</span>'
+      +(f7?'<span class="tag f7">FLIP 7</span>':'')
+      +(p.bust?'<span class="tag bu">BUST</span>':'')
+      +(won?'<span class="tag win">WINNER</span>':'')
+      +'</div><div class="rd">'+(rs>0?'+'+rs:(p.bust?'0':''))+'</div>'
+      +'<div class="tot">'+p.total+'</div>';
+    box.appendChild(head);
+
+    const body=document.createElement('div'); body.className='ppbody';
+
+    const l1=document.createElement('div'); l1.className='lbl';
+    l1.textContent='Number cards  ('+p.nums.length+'/7)';
+    body.appendChild(l1);
+
+    const ng=document.createElement('div'); ng.className='nums';
+    NUMS.forEach(n=>{
+      const b=document.createElement('button');
+      b.className='n'+(p.nums.includes(n)?' on':''); b.textContent=n;
+      b.onclick=()=>{
+        const k=p.nums.indexOf(n);
+        if(k>=0) p.nums.splice(k,1);
+        else{ if(p.nums.length>=7) return; p.nums.push(n); p.bust=false; }
+        save(); drawPlayers();
+      };
+      ng.appendChild(b);
+    });
+    body.appendChild(ng);
+
+    const l2=document.createElement('div'); l2.className='lbl'; l2.textContent='Modifiers';
+    body.appendChild(l2);
+    const mg=document.createElement('div'); mg.className='mods';
+    MODS.forEach(m=>{
+      const b=document.createElement('button');
+      b.className='m'+(p.mods.includes(m)?' on':''); b.textContent='+'+m;
+      b.onclick=()=>{
+        const k=p.mods.indexOf(m);
+        if(k>=0) p.mods.splice(k,1); else p.mods.push(m);
+        save(); drawPlayers();
+      };
+      mg.appendChild(b);
+    });
+    const x=document.createElement('button');
+    x.className='m x2'+(p.x2?' on':''); x.textContent='x2';
+    x.onclick=()=>{p.x2=!p.x2; save(); drawPlayers();};
+    mg.appendChild(x);
+    body.appendChild(mg);
+
+    const foot=document.createElement('div'); foot.className='ppfoot';
+    const bu=document.createElement('button');
+    bu.className='bust'+(p.bust?' on':''); bu.textContent=p.bust?'BUSTED - scores 0':'Bust';
+    bu.onclick=()=>{p.bust=!p.bust; save(); drawPlayers();};
+    const cl=document.createElement('button'); cl.className='clr'; cl.textContent='Clear';
+    cl.onclick=()=>{p.nums=[]; p.mods=[]; p.x2=false; p.bust=false; save(); drawPlayers();};
+    foot.appendChild(bu); foot.appendChild(cl);
+    body.appendChild(foot);
+
+    head.onclick=()=>{body.classList.toggle('hidden');};
+    box.appendChild(body);
+    C.appendChild(box);
+  });
+
+  const anyF7=S.players.some(p=>p.nums.length===7 && !p.bust);
+  const win=S.players.filter(p=>p.total>=S.target).sort((a,b)=>b.total-a.total)[0];
+  const B=document.getElementById('banner');
+  if(win) B.innerHTML='<div class="banner win">'+esc(win.name)+' wins with '+win.total+'!</div>';
+  else if(anyF7) B.innerHTML='<div class="banner">FLIP 7 - round ends now, +15 bonus</div>';
+  else B.innerHTML='';
+}
+
+function drawHist(){
+  const H=document.getElementById('hist');
+  if(!S.history.length){H.innerHTML='<p class="note">No rounds banked yet.</p>'; return;}
+  let h='<table class="hist"><tr><th>Round</th>';
+  S.players.forEach(p=>{h+='<th>'+esc(p.name)+'</th>';});
+  h+='</tr>';
+  S.history.forEach((r,i)=>{
+    h+='<tr><td>'+(i+1)+'</td>';
+    r.forEach(v=>{h+='<td'+(v===0?' class="b"':'')+'>'+(v===0?'—':'+'+v)+'</td>';});
+    h+='</tr>';
+  });
+  h+='<tr><th>Total</th>';
+  S.players.forEach(p=>{h+='<th>'+p.total+'</th>';});
+  h+='</tr></table>';
+  H.innerHTML=h;
+}
+
+document.getElementById('endBtn').onclick=()=>{
+  const row=S.players.map(p=>roundScore(p));
+  S.players.forEach((p,i)=>{p.total+=row[i]; p.nums=[]; p.mods=[]; p.x2=false; p.bust=false;});
+  S.history.push(row); S.round++; save(); draw();
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+document.getElementById('undoBtn').onclick=()=>{
+  if(!S.history.length) return;
+  const row=S.history.pop();
+  S.players.forEach((p,i)=>{p.total-=row[i]; p.nums=[]; p.mods=[]; p.x2=false; p.bust=false;});
+  S.round=Math.max(1,S.round-1); save(); draw();
+};
+document.getElementById('menuBtn').onclick=()=>{
+  if(!S.started){ return; }
+  if(confirm('New game? This clears all scores.')){
+    S={players:S.players.map(p=>blank(p.name)), started:false, round:1, target:S.target, history:[]};
+    save(); draw();
+  }
+};
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function draw(){
+  const setup=document.getElementById('setup'), game=document.getElementById('game'), bar=document.getElementById('bar');
+  if(!S.started){
+    setup.classList.remove('hidden'); game.classList.add('hidden'); bar.classList.add('hidden');
+    document.getElementById('hsub').textContent='Scorekeeper';
+    document.getElementById('target').value=S.target;
+    drawSetup();
+  }else{
+    setup.classList.add('hidden'); game.classList.remove('hidden'); bar.classList.remove('hidden');
+    document.getElementById('hsub').textContent='Round '+S.round+'  ·  to '+S.target;
+    drawPlayers(); drawHist();
+  }
+}
+
+S=load();
+if(!S||!S.players||!S.players.length){
+  S={players:[blank(''),blank('')], started:false, round:1, target:200, history:[]};
+}
+draw();
+</script>
+</body>
+</html>
